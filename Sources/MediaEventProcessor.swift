@@ -14,7 +14,8 @@ import AEPCore
 import AEPServices
 import Foundation
 
-class MediaEventProcessor: MediaEventProcessing {
+// All mutable state is only read or written on dispatchQueue, a private serial queue, so sharing this processor across threads is safe.
+class MediaEventProcessor: MediaEventProcessing, @unchecked Sendable {
     private static let LOG_TAG = MediaConstants.LOG_TAG
     private static let CLASS_NAME = "MediaEventProcessor"
     private let dispatchQueue = DispatchQueue(label: "MediaEventProcessor.DispatchQueue")
@@ -31,7 +32,7 @@ class MediaEventProcessor: MediaEventProcessing {
     }
     #endif
 
-    private var dispatcher: ((_ event: Event) -> Void)?
+    private let dispatcher: ((_ event: Event) -> Void)?
 
     init(dispatcher: ((_ event: Event) -> Void)?) {
         self.mediaState = MediaState()
@@ -91,6 +92,8 @@ class MediaEventProcessor: MediaEventProcessing {
     /// Update Media state and notify sessions
     /// - Parameter configurationSharedStateData: Dictionary containing configuration  shared state data
     func updateMediaState(configurationSharedStateData: [String: Any]?) {
+        // The dictionary is a value copy that is never mutated after this point, so handing it to the queue is safe.
+        nonisolated(unsafe) let configurationSharedStateData = configurationSharedStateData
         dispatchQueue.async {
             self.mediaState.updateConfigurationSharedState(configurationSharedStateData)
             self.mediaSessions.forEach { _, session in
@@ -118,6 +121,8 @@ class MediaEventProcessor: MediaEventProcessing {
     ///  - requestEventId: UUID denoting edge request event id.
     ///  - data: dictionary containing errors returned by the backend.
     func notifyErrorResponse(requestEventId: String, data: [String: Any?]) {
+        // The dictionary is a value copy that is never mutated after this point, so handing it to the queue is safe.
+        nonisolated(unsafe) let data = data
         dispatchQueue.async {
             self.mediaSessions.forEach { sessionId, session in
                 session.handleErrorResponse(requestEventId: requestEventId, data: data)
