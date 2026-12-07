@@ -194,8 +194,8 @@ test-podspec:
 # Builds the AEPEdgeMedia target in Swift 6 language mode. AEPEDGEMEDIA_SWIFT_VERSION is
 # only referenced by the AEPEdgeMedia target, so dependency pods keep their own modes.
 build-swift6:
-	xcodebuild build -workspace $(PROJECT_NAME).xcworkspace -scheme $(PROJECT_NAME) -destination 'generic/platform=iOS Simulator' AEPEDGEMEDIA_SWIFT_VERSION=6.0 ADB_SKIP_LINT=YES
-	xcodebuild build -workspace $(PROJECT_NAME).xcworkspace -scheme $(PROJECT_NAME) -destination 'generic/platform=tvOS Simulator' AEPEDGEMEDIA_SWIFT_VERSION=6.0 ADB_SKIP_LINT=YES
+	xcodebuild build -workspace $(PROJECT_NAME).xcworkspace -scheme $(PROJECT_NAME) -destination 'generic/platform=iOS Simulator' AEPEDGEMEDIA_SWIFT_VERSION=6.0 AEPEDGEMEDIA_WARNINGS_AS_ERRORS=YES ADB_SKIP_LINT=YES
+	xcodebuild build -workspace $(PROJECT_NAME).xcworkspace -scheme $(PROJECT_NAME) -destination 'generic/platform=tvOS Simulator' AEPEDGEMEDIA_SWIFT_VERSION=6.0 AEPEDGEMEDIA_WARNINGS_AS_ERRORS=YES ADB_SKIP_LINT=YES
 
 # Compiles a Swift 6 consumer that drives the public tracker APIs from @MainActor code.
 # The consumer target is built in Swift 6 language mode; AEPEdgeMedia and its dependencies
