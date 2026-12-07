@@ -14,7 +14,8 @@ import AEPCore
 import AEPServices
 import Foundation
 
-class MediaTrackerEventGenerator: MediaTracker {
+// All mutable state is only read or written on dispatchQueue, a private serial queue that also drives the timer, so sharing this tracker across threads is safe.
+class MediaTrackerEventGenerator: MediaTracker, @unchecked Sendable {
 
     private static let LOG_TAG = MediaConstants.LOG_TAG
     private static let CLASS_NAME = "MediaPublicTracker"
@@ -59,6 +60,8 @@ class MediaTrackerEventGenerator: MediaTracker {
     }
 
     public func trackSessionStart(info: [String: Any], metadata: [String: String]? = nil) {
+        // The dictionary is a value copy that is never mutated after this point, so handing it to the queue is safe.
+        nonisolated(unsafe) let info = info
         dispatchQueue.async {
             self.trackInternal(eventName: MediaConstants.EventName.SESSION_START, params: info, metadata: metadata)
             self.startTimer()
@@ -97,8 +100,12 @@ class MediaTrackerEventGenerator: MediaTracker {
     }
 
     public func trackEvent(event: MediaEvent, info: [String: Any]? = nil, metadata: [String: String]? = nil) {
+        // Read the event name before the closure so only a Sendable String is captured instead of the public enum.
+        let eventName = event.rawValue
+        // The dictionary is a value copy that is never mutated after this point, so handing it to the queue is safe.
+        nonisolated(unsafe) let info = info
         dispatchQueue.async {
-            self.trackInternal(eventName: event.rawValue, params: info, metadata: metadata)
+            self.trackInternal(eventName: eventName, params: info, metadata: metadata)
         }
     }
 
@@ -110,6 +117,8 @@ class MediaTrackerEventGenerator: MediaTracker {
     }
 
     public func updateQoEObject(qoe: [String: Any]) {
+        // The dictionary is a value copy that is never mutated after this point, so handing it to the queue is safe.
+        nonisolated(unsafe) let qoe = qoe
         dispatchQueue.async {
             self.trackInternal(eventName: MediaConstants.EventName.QOE_UPDATE, params: qoe)
         }
